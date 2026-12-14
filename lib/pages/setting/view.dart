@@ -1,4 +1,5 @@
 import 'package:PiliPlus/common/widgets/custom_icon.dart';
+import 'package:PiliPlus/common/widgets/dialog/export_import.dart';
 import 'package:PiliPlus/common/widgets/flutter/list_tile.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/common/widgets/view_safe_area.dart';
@@ -12,6 +13,7 @@ import 'package:PiliPlus/pages/webdav/view.dart';
 import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/accounts/account.dart';
 import 'package:PiliPlus/utils/extension/size_ext.dart';
+import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -182,6 +184,18 @@ class _SettingPageState extends State<SettingPage> {
       padding: EdgeInsets.only(bottom: padding.bottom + 100),
       children: [
         _buildSearchItem(theme),
+        ListTile(
+          leading: const Icon(Icons.import_export_outlined),
+          title: Text('设置配置文件', style: titleStyle),
+          subtitle: Text('导入或导出 JSON 配置', style: subTitleStyle),
+          onTap: () => showImportExportDialog<Map<String, dynamic>>(
+            context,
+            title: '设置',
+            localFileName: () => 'settings',
+            onExport: GStorage.exportAllSettings,
+            onImport: GStorage.importAllJsonSettings,
+          ),
+        ),
         ..._items
             .take(_items.length - 1)
             .map(
