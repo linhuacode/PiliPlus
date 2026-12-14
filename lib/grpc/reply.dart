@@ -17,6 +17,19 @@ abstract final class ReplyGrpc {
     caseSensitive: false,
   );
   static bool enableFilter = replyRegExp.pattern.isNotEmpty;
+  static RegExp replyLooseRegExp = RegExp(
+    Pref.banWordForReplyLoose,
+    caseSensitive: false,
+  );
+  static RegExp replyAtUserRegExp = RegExp(
+    Pref.banWordForReplyAtUser,
+    caseSensitive: false,
+  );
+  static RegExp replyUserRegExp = RegExp(
+    Pref.banWordForReplyUser,
+    caseSensitive: false,
+  );
+  static int minReplyLevel = Pref.minReplyLevel;
 
   // static Future replyInfo({required int rpid}) {
   //   return _request(
@@ -96,12 +109,37 @@ abstract final class ReplyGrpc {
         reply.content.atNameToMid.length >= blockReplyAtCount!;
   }
 
+  static bool _blockByUser(ReplyInfo reply) {
+    if (replyAtUserRegExp.pattern.isNotEmpty &&
+        reply.content.atNameToMid.keys.any(replyAtUserRegExp.hasMatch)) {
+      return true;
+    }
+    if (replyUserRegExp.pattern.isNotEmpty &&
+        replyUserRegExp.hasMatch(reply.member.name)) {
+      return true;
+    }
+    return minReplyLevel > 0 && reply.member.level.toInt() < minReplyLevel;
+  }
+
+  static bool _blockLooseKeyword(String message) {
+    if (replyLooseRegExp.pattern.isEmpty) return false;
+    final bodyLength = message.replaceAll(RegExp(r'\s'), '').length;
+    if (bodyLength == 0) return false;
+    var matchedLength = 0;
+    for (final match in replyLooseRegExp.allMatches(message)) {
+      matchedLength += match.end - match.start;
+    }
+    return matchedLength * 2 >= bodyLength;
+  }
+
   static bool needRemoveGrpc(ReplyInfo reply) {
     return GlobalData().blackMids.contains(reply.mid.toInt()) ||
         _blockReplyAtCount(reply) ||
         _blockAtOnlyReply(reply) ||
+        _blockByUser(reply) ||
         (antiGoodsReply && _needRemoveGoodGrpc(reply)) ||
-        (enableFilter && replyRegExp.hasMatch(reply.content.message));
+        (enableFilter && replyRegExp.hasMatch(reply.content.message)) ||
+        _blockLooseKeyword(reply.content.message);
   }
 
   static Future<LoadingState<MainListReply>> mainList({

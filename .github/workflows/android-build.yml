@@ -3,10 +3,10 @@ name: PiliPlus Android Build
 
 on:
   workflow_dispatch:
-  # 如果还希望每次推送 main 自动编译，取消下面注释
-  # push:
-  #   branches:
-  #     - main
+  # 每次推送 main 自动编译
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read

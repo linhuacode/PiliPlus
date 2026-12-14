@@ -88,12 +88,41 @@ List<SettingsModel> get replySettings => [
     defaultVal: false,
   ),
   getBanWordModel(
-    title: '评论关键词过滤',
+    title: '屏蔽评论含关键词（严格）',
     key: SettingBoxKey.banWordForReply,
+    banScope: '命中即屏蔽，不做整句判定（与「回复设置」共用）',
     onChanged: (value) {
       ReplyGrpc.replyRegExp = value;
       ReplyGrpc.enableFilter = value.pattern.isNotEmpty;
     },
+  ),
+  getBanWordModel(
+    title: '屏蔽水军评论词表（宽松）',
+    key: SettingBoxKey.banWordForReplyLoose,
+    banScope: '走「整句主体」判定，只有关键词占主体的评论才屏蔽',
+    onChanged: (value) => ReplyGrpc.replyLooseRegExp = value,
+  ),
+  NormalModel(
+    title: '屏蔽低等级评论',
+    leading: const Icon(Icons.star_outline),
+    getSubtitle: () => '屏蔽等级低于设定值的用户评论（0为不启用，1～6级）',
+    getTrailing: (theme) => Text(
+      '${ReplyGrpc.minReplyLevel} 级',
+      style: theme.textTheme.titleSmall,
+    ),
+    onTap: _showMinReplyLevelDialog,
+  ),
+  getBanWordModel(
+    title: '屏蔽@用户名含关键词的评论',
+    key: SettingBoxKey.banWordForReplyAtUser,
+    banScope: '评论中 @ 到的用户',
+    onChanged: (value) => ReplyGrpc.replyAtUserRegExp = value,
+  ),
+  getBanWordModel(
+    title: '屏蔽用户名含关键词的评论',
+    key: SettingBoxKey.banWordForReplyUser,
+    banScope: '评论发送者昵称',
+    onChanged: (value) => ReplyGrpc.replyUserRegExp = value,
   ),
   SwitchModel(
     title: '评论区搜索关键词',
@@ -233,3 +262,41 @@ Future<void> _showReplyAtBlockDialog(
 
 void _onBlockAtOnlyReplyChanged(bool value) =>
     ReplyGrpc.blockAtOnlyReply = value;
+
+void _showMinReplyLevelDialog(BuildContext context, VoidCallback setState) {
+  var level = ReplyGrpc.minReplyLevel.toString();
+  showDialog(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('屏蔽低等级评论'),
+      content: TextFormField(
+        autofocus: true,
+        initialValue: level,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        decoration: const InputDecoration(suffixText: '级（0为不启用）'),
+        onChanged: (value) => level = value,
+      ),
+      actions: [
+        TextButton(
+          onPressed: Get.back,
+          child: Text('取消', style: TextStyle(color: ColorScheme.of(context).outline)),
+        ),
+        TextButton(
+          onPressed: () async {
+            final value = int.tryParse(level);
+            if (value == null || value > 6) {
+              SmartDialog.showToast('请输入 0～6');
+              return;
+            }
+            Get.back();
+            ReplyGrpc.minReplyLevel = value;
+            await GStorage.setting.put(SettingBoxKey.minReplyLevel, value);
+            setState();
+          },
+          child: const Text('确定'),
+        ),
+      ],
+    ),
+  );
+}
